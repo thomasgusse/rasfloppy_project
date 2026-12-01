@@ -1,30 +1,60 @@
-CC      = gcc
-CFLAGS  = -Wall -Wextra
-TARGET  = rasfloppy
-OBJS    = main.o floppy_driver.o timer.o      # timer.o est fourni (pas de timer.c)
+CC = gcc
+CXX = g++
+CFLAGS = -Wall -Wextra -pthread
+CXXFLAGS = -Wall -Wextra
 
-SIM_SRC = main.c floppy_driver.c sim/wiringpi_mock.c sim/timer_mock.c
+TARGET = rasfloppy
+SIM_TARGET = rasfloppy_sim
 
-# sans ceci, la première cible du fichier deviendrait la cible par défaut
+# timer.o est fourni séparément et n'a pas de timer.c correspondant.
+OBJS = main.o floppy_driver.o read_smf.o timer.o
+SIM_OBJS = main.sim.o floppy_driver.sim.o read_smf.sim.o \
+	sim/wiringpi_mock.o sim/timer_mock.o
+
 .DEFAULT_GOAL := all
 .PHONY: all sim clean
 
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	$(CC) $(OBJS) -pthread -lwiringPi -o $@
+	$(CXX) $(LDFLAGS) -o $@ $(OBJS) -pthread -lwiringPi
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
-main.o: main.c floppy_driver.h
+%.o: %.cpp
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+main.o: main.c floppy_driver.h read_smf.h
 floppy_driver.o: floppy_driver.c floppy_driver.h timer.h
+read_smf.o: read_smf.cpp read_smf.h
 
-# simulation sur PC (sans Raspberry Pi) : make sim && ./rasfloppy_sim
-sim: rasfloppy_sim
-rasfloppy_sim: $(SIM_SRC) floppy_driver.h timer.h sim/wiringPi.h
-	$(CC) $(CFLAGS) -I. -Isim $(SIM_SRC) -pthread -lm -o $@
+%.sim.o: %.c
+	$(CC) $(CFLAGS) -Isim -c $< -o $@
 
-# ne supprime PAS timer.o 
+%.sim.o: %.cpp
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+main.sim.o: main.c floppy_driver.h read_smf.h
+floppy_driver.sim.o: floppy_driver.c floppy_driver.h timer.h sim/wiringPi.h
+read_smf.sim.o: read_smf.cpp read_smf.h
+
+sim/%.o: sim/%.c
+	$(CC) $(CFLAGS) -I. -Isim -c $< -o $@
+
+sim/wiringpi_mock.o: sim/wiringpi_mock.c sim/wiringPi.h
+sim/timer_mock.o: sim/timer_mock.c timer.h sim/wiringPi.h
+
+timer.o:
+	@test -f $@ || { echo "Erreur : timer.o fourni est introuvable."; exit 1; }
+
+sim: $(SIM_TARGET)
+
+$(SIM_TARGET): $(SIM_OBJS)
+	$(CXX) $(LDFLAGS) -o $@ $(SIM_OBJS) -pthread -lm
+
 clean:
-	rm -f main.o floppy_driver.o $(TARGET) rasfloppy_sim steps.log sortie.wav
+	rm -f main.o floppy_driver.o read_smf.o main.sim.o floppy_driver.sim.o \
+		read_smf.sim.o \
+		sim/wiringpi_mock.o sim/timer_mock.o $(TARGET) $(SIM_TARGET) \
+		steps.log sortie.wav

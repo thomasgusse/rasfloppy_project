@@ -96,7 +96,7 @@ void init_driver() {
 }
 
 void play_note(double frequency){
-    //transform the frequency into the period (in ms)
+    //transform the frequency into the period (in us)
     int period = 1000000/frequency;
     desired_period = period; 
 }

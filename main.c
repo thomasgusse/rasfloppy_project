@@ -2,26 +2,24 @@
 #include <unistd.h>
 #include <wiringPi.h>
 #include "floppy_driver.h"
+#include "read_smf.h"
 
 
+int main() {
+    
 
-int main(void) {
     init_driver();
     printf("Floppy drive initialized\n");
-    note frere_jacques_notes[] = {
-        {262, 400}, {294, 400}, {330, 400}, {262, 400},
-        {262, 400}, {294, 400}, {330, 400}, {262, 400},
-        {330, 400}, {349, 400}, {392, 400}, {330, 400},
-        {349, 400}, {392, 800}
-    };
-    music frere_jacques = {14, frere_jacques_notes};
-
+    music test= {0, NULL};;
+    path_to_music("ashley.mid",&test);
+    
     while (1) {
-        for (int i = 0; i < frere_jacques.size_note; i++) {
-            play_note(frere_jacques.notes[i].frequency);
-            delay(frere_jacques.notes[i].duration);
+        for (size_t i = 0; i < test.size_note; i++) {
+            play_note(test.notes[i].frequency);
+            delayMicroseconds(test.notes[i].duration);
         }
     }
+    
 
     return 0;
 }
